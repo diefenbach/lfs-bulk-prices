@@ -24,6 +24,7 @@ class LfsBulkPricesConfig(AppConfig):
         from lfs.manage.products.tabs import ProductTab, register_product_tab
 
         from .listeners import warn_about_items_without_tier
+        from .views import ProductBulkPricesView
 
         order_created.connect(warn_about_items_without_tier, dispatch_uid="lfs_bulk_prices_items_without_tier")
 
@@ -31,7 +32,7 @@ class LfsBulkPricesConfig(AppConfig):
             ProductTab(
                 key="bulk_prices",
                 label=_("Bulk prices"),
-                url_name="lfs_manage_product_bulk_prices",
+                view=ProductBulkPricesView.as_view(),
                 template="lfs_bulk_prices/manage/tab.html",
                 show=uses_bulk_prices,
             )
