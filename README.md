@@ -23,9 +23,12 @@ LFS_PRICE_CALCULATORS = [
     ["lfs_bulk_prices.calculator.BulkPricesCalculator", _("Bulk prices")],
 ]
 
-# urls.py
+# urls.py: for the price update on the product page
 urlpatterns += [path("bulk-prices/", include("lfs_bulk_prices.urls"))]
 ```
+
+The **Bulk prices** tab needs no URLs of its own: django-lfs serves it under
+`manage/product/<id>/tabs/bulk_prices/`, with the management interface's permission check.
 
 Then run `python manage.py migrate`. In the management interface choose the price calculator "Bulk prices" for a
 product (or for the shop as default); the product then gets the **Bulk prices** tab.

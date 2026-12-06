@@ -67,7 +67,7 @@ class ProductBulkPricesView(PermissionRequiredMixin, ProductTabMixin, TemplateVi
         if duplicates:
             messages.info(request, _("Duplicated prices have been removed."))
         messages.success(request, _("Bulk prices have been saved."))
-        return HttpResponseRedirect(reverse("lfs_manage_product_bulk_prices", kwargs={"id": product.pk}))
+        return HttpResponseRedirect(reverse("lfs_manage_product_tab", kwargs={"id": product.pk, "key": self.tab_name}))
 
 
 def update_prices(request: HttpRequest, product_id: int) -> HttpResponse:
