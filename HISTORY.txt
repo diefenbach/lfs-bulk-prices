@@ -1,0 +1,17 @@
+HISTORY
+=======
+
+2.1.0 (2026-12-06)
+==================
+
+Upgrading
+
+* Requires django-lfs 1.7.
+* The management URL ``bulk-prices/manage/product/<id>/`` (``lfs_manage_product_bulk_prices``) is gone: django-lfs
+  serves the bulk prices tab under ``manage/product/<id>/tabs/bulk_prices/`` with the management's permission
+  check. Keep ``include("lfs_bulk_prices.urls")`` for the price update on the product page.
+
+Changed
+
+* The bulk prices tab is registered with its view (``ProductTab(view=...)``) instead of a URL name, which django-lfs
+  1.7 deprecates.
