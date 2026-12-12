@@ -22,8 +22,7 @@ ROOT_URLCONF = "lfs_bulk_prices.tests.urls"
 STATIC_URL = "static/"
 STATIC_ROOT = "/tmp/lfs-bulk-prices-tests/static"
 MEDIA_ROOT = "/tmp/lfs-bulk-prices-tests/media"
-STATICFILES_FINDERS = ["django.contrib.staticfiles.finders.AppDirectoriesFinder", "compressor.finders.CompressorFinder"]
-COMPRESS_ENABLED = False
+STATICFILES_FINDERS = ["django.contrib.staticfiles.finders.AppDirectoriesFinder"]
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
