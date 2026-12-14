@@ -1,6 +1,8 @@
 """The add-on's tab on the product management page: served by django-lfs under /manage/, listed only for products
 with the bulk prices calculator, and saving it stores the price tiers."""
 
+from decimal import Decimal
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -104,8 +106,8 @@ def test_calculator_uses_the_tier_for_the_amount(admin_client, rf):
     BulkPrice.objects.create(product=product, amount=10, price_absolute=8.5, price_percentual=85)
     request = rf.get("/")
 
-    assert product.get_price(request, amount=9) == 10
-    assert product.get_price(request, amount=10) == 8.5
+    assert product.get_price(request, amount=9) == Decimal("10.00")
+    assert product.get_price(request, amount=10) == Decimal("8.50")
 
 
 def test_saving_drops_a_repeated_amount_and_keeps_the_rest(admin_client):

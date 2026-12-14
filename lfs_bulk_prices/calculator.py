@@ -1,12 +1,15 @@
 """The price calculator of the add-on: prices by the ordered amount."""
 
+from decimal import Decimal
+
 from lfs.catalog.models import Product
+from lfs.core.money import round_money
 from lfs.gross_price.calculator import GrossPriceCalculator
 
 from .models import BulkPrice
 
 
-def tier_for(product: Product, amount: float) -> BulkPrice | None:
+def tier_for(product: Product, amount: Decimal | float) -> BulkPrice | None:
     """Return the tier that applies to ``amount`` of ``product``, or None if the amount reaches none.
 
     The tier with the highest minimum quantity that ``amount`` reaches applies. A variant without tiers of its own
@@ -25,9 +28,9 @@ class BulkPricesCalculator(GrossPriceCalculator):
     the gross price calculator, instead of 0; ``listeners`` logs orders where that happened.
     """
 
-    def get_price(self, with_properties: bool = True, amount: float = 1) -> float:
-        """Return the price per unit for ``amount`` before taxes are calculated."""
+    def get_price(self, with_properties: bool = True, amount: Decimal | float = 1) -> Decimal:
+        """Return the price per unit for ``amount`` before taxes are calculated, rounded to cents."""
         tier = tier_for(self.product, amount)
         if tier is not None:
-            return tier.price_absolute
+            return round_money(tier.price_absolute)
         return super().get_price(with_properties, amount)

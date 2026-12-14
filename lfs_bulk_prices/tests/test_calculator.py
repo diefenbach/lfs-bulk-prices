@@ -4,6 +4,8 @@ A product whose tiers were never saved (or start above the ordered amount) used 
 sold seven products for 0 € that way (28.11.2026).
 """
 
+from decimal import Decimal
+
 import pytest
 from django.test import RequestFactory
 
@@ -31,23 +33,23 @@ def test_amount_reaching_a_tier_gets_the_tier_price(request_):
     BulkPrice.objects.create(product=product, amount=1, price_absolute=37.88)
     BulkPrice.objects.create(product=product, amount=10, price_absolute=33.50)
 
-    assert product.get_price(request_, amount=1) == 37.88
-    assert product.get_price(request_, amount=10) == 33.50
-    assert product.get_price(request_, amount=25) == 33.50
+    assert product.get_price(request_, amount=1) == Decimal("37.88")
+    assert product.get_price(request_, amount=10) == Decimal("33.50")
+    assert product.get_price(request_, amount=25) == Decimal("33.50")
 
 
 def test_product_without_saved_tiers_costs_its_own_price(request_):
     product = make_product()
 
-    assert product.get_price(request_, amount=1) == 37.88
+    assert product.get_price(request_, amount=1) == Decimal("37.88")
 
 
 def test_amount_below_the_first_tier_costs_the_product_price(request_):
     product = make_product()
     BulkPrice.objects.create(product=product, amount=10, price_absolute=33.50)
 
-    assert product.get_price(request_, amount=1) == 37.88
-    assert product.get_price(request_, amount=10) == 33.50
+    assert product.get_price(request_, amount=1) == Decimal("37.88")
+    assert product.get_price(request_, amount=10) == Decimal("33.50")
 
 
 def test_variant_without_tiers_of_its_own_or_its_parent_costs_its_own_price(request_):
@@ -57,4 +59,4 @@ def test_variant_without_tiers_of_its_own_or_its_parent_costs_its_own_price(requ
         active_price=True, price_calculator="",
     )
 
-    assert variant.get_price(request_, amount=1) == 47.21
+    assert variant.get_price(request_, amount=1) == Decimal("47.21")

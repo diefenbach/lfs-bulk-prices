@@ -39,3 +39,5 @@ version = { attr = "lfs_bulk_prices.__version__" }
 DJANGO_SETTINGS_MODULE = "lfs_bulk_prices.tests.settings"
 addopts = "--nomigrations"
 python_files = ["test_*.py"]
+# LFS 2.0 warns when a price calculator returns a float; the add-on's calculator must return Decimal.
+filterwarnings = ["error:.*returned float:DeprecationWarning"]
