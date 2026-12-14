@@ -1,6 +1,7 @@
 """Views: the bulk prices tab in the management interface and the price update for the product page."""
 
 import json
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
@@ -20,17 +21,23 @@ from lfs.manage.products.views import ProductTabMixin
 from .models import BulkPrice
 
 
-def _number(value: str | None, default: float) -> float:
-    """Parse a number entered with a decimal comma or point; ``default`` if it is missing or invalid.
+def _number(value: str | None, field: str, default: Decimal) -> Decimal:
+    """Parse a number for ``BulkPrice.<field>`` entered with a decimal comma or point, rounded half up to the field's
+    decimal places; ``default`` if it is missing, no finite number, or too large for the field.
 
     The tab's JavaScript always writes a decimal comma, whatever the shop's language.
     """
     if value is None:
         return default
+    model_field = BulkPrice._meta.get_field(field)
     try:
-        return float(sanitize_separators(value).replace(",", "."))
-    except (TypeError, ValueError):
+        number = Decimal(sanitize_separators(value).replace(",", "."))
+        number = number.quantize(Decimal(1).scaleb(-model_field.decimal_places), rounding=ROUND_HALF_UP)
+    except (TypeError, ValueError, InvalidOperation):  # no number, infinity, or too many digits
         return default
+    if not number.is_finite() or abs(number) >= Decimal(10) ** (model_field.max_digits - model_field.decimal_places):
+        return default
+    return number
 
 
 class ProductBulkPricesView(PermissionRequiredMixin, ProductTabMixin, TemplateView):
@@ -57,9 +64,13 @@ class ProductBulkPricesView(PermissionRequiredMixin, ProductTabMixin, TemplateVi
                 with transaction.atomic():
                     BulkPrice.objects.create(
                         product=product,
-                        amount=_number(request.POST.get(f"amount-{price_id}"), 1.0),
-                        price_absolute=_number(request.POST.get(f"price_absolute-{price_id}"), 0.0),
-                        price_percentual=_number(request.POST.get(f"price_percentual-{price_id}"), 0.0),
+                        amount=_number(request.POST.get(f"amount-{price_id}"), "amount", Decimal(1)),
+                        price_absolute=_number(
+                            request.POST.get(f"price_absolute-{price_id}"), "price_absolute", Decimal("0.00")
+                        ),
+                        price_percentual=_number(
+                            request.POST.get(f"price_percentual-{price_id}"), "price_percentual", Decimal("0.00")
+                        ),
                     )
             except IntegrityError:
                 duplicates = True
