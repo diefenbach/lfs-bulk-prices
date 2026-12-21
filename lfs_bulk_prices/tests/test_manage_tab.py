@@ -1,6 +1,8 @@
 """The add-on's tab on the product management page: served by django-lfs under /manage/, listed only for products
 with the bulk prices calculator, and saving it stores the price tiers."""
 
+from decimal import Decimal
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -66,12 +68,13 @@ def test_tab_is_refused_without_the_right_to_manage_the_shop(client, db):
 
 def test_tab_shows_the_stored_tiers(admin_client):
     product = make_product(BULK)
-    BulkPrice.objects.create(product=product, amount=10, price_absolute=8.5, price_percentual=85)
+    BulkPrice.objects.create(product=product, amount=10, price_absolute=Decimal("8.5"), price_percentual=85)
 
     content = admin_client.get(tab_url(product)).content.decode()
 
     assert 'id="bulk-prices-form"' in content
-    assert 'value="8.5"' in content
+    assert 'name="amount-1" value="10"' in content
+    assert 'value="8.50"' in content
 
 
 def test_saving_replaces_the_tiers(admin_client):
@@ -85,17 +88,54 @@ def test_saving_replaces_the_tiers(admin_client):
             "amount-first": "1",
             "price_absolute-first": "10",
             "price_percentual-first": "100",
-            "amount-2": "10,0",
-            "price_absolute-2": "8,5",
-            "price_percentual-2": "85",
+            "amount-2": "10,5",
+            "price_absolute-2": "8,55",
+            "price_percentual-2": "85,5",
         },
     )
 
     assert response["Location"] == tab_url(product)
-    assert list(BulkPrice.objects.filter(product=product).values_list("amount", "price_absolute")) == [
-        (1.0, 10.0),
-        (10.0, 8.5),
+    tiers = BulkPrice.objects.filter(product=product).values_list("amount", "price_absolute", "price_percentual")
+    assert list(tiers) == [
+        (Decimal(1), Decimal("10.00"), Decimal("100.00")),
+        (Decimal("10.5"), Decimal("8.55"), Decimal("85.50")),
     ]
+
+
+def test_saving_rounds_to_the_places_of_the_fields(admin_client):
+    product = make_product(BULK)
+
+    admin_client.post(
+        tab_url(product),
+        {
+            "price_id": ["first"],
+            "amount-first": "2,0000005",
+            "price_absolute-first": "8,555",
+            "price_percentual-first": "85,555",
+        },
+    )
+
+    tier = BulkPrice.objects.get(product=product)
+    assert (tier.amount, tier.price_absolute, tier.price_percentual) == (
+        Decimal("2.000001"),
+        Decimal("8.56"),
+        Decimal("85.56"),
+    )
+
+
+@pytest.mark.parametrize("value", ["1e20", "NaN", "Infinity", "abc"])
+def test_saving_takes_the_default_for_a_value_no_field_can_hold(admin_client, value):
+    """Such a value made the save fail with an error instead of keeping the other tiers."""
+    product = make_product(BULK)
+
+    response = admin_client.post(
+        tab_url(product),
+        {"price_id": ["first"], "amount-first": value, "price_absolute-first": value, "price_percentual-first": value},
+    )
+
+    assert response.status_code == 302
+    tier = BulkPrice.objects.get(product=product)
+    assert (tier.amount, tier.price_absolute, tier.price_percentual) == (Decimal(1), Decimal(0), Decimal(0))
 
 
 def test_calculator_uses_the_tier_for_the_amount(admin_client, rf):
@@ -104,8 +144,8 @@ def test_calculator_uses_the_tier_for_the_amount(admin_client, rf):
     BulkPrice.objects.create(product=product, amount=10, price_absolute=8.5, price_percentual=85)
     request = rf.get("/")
 
-    assert product.get_price(request, amount=9) == 10
-    assert product.get_price(request, amount=10) == 8.5
+    assert product.get_price(request, amount=9) == Decimal("10.00")
+    assert product.get_price(request, amount=10) == Decimal("8.50")
 
 
 def test_saving_drops_a_repeated_amount_and_keeps_the_rest(admin_client):
@@ -126,6 +166,17 @@ def test_saving_drops_a_repeated_amount_and_keeps_the_rest(admin_client):
 
     assert response.status_code == 302
     assert list(BulkPrice.objects.filter(product=product).values_list("amount", flat=True)) == [1.0, 10.0]
+
+
+def test_saving_takes_the_default_for_a_percentage_too_large_after_rounding(admin_client):
+    product = make_product(BULK)
+
+    admin_client.post(
+        tab_url(product),
+        {"price_id": ["first"], "amount-first": "1", "price_absolute-first": "10", "price_percentual-first": "999,996"},
+    )
+
+    assert BulkPrice.objects.get(product=product).price_percentual == Decimal(0)
 
 
 def test_tab_says_when_no_tiers_are_saved_yet(admin_client):

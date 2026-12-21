@@ -1,6 +1,26 @@
 HISTORY
 =======
 
+3.0.0 (2026-12-21)
+==================
+
+Upgrading
+
+* Requires django-lfs 2 (``django-lfs>=2,<3``). LFS 2.0 calculates money as ``Decimal``; this version follows it.
+* Shops: run ``python manage.py migrate`` after the update.
+* Migration ``0008_decimal_fields`` turns ``BulkPrice.amount``, ``price_absolute`` and ``price_percentual`` into
+  ``DecimalField`` (six, two and two decimal places). It first checks every stored value and stops with the ids of
+  values that would change (a price like 9.999, more than six decimal places in an amount); correct them and run
+  ``migrate`` again. Checked on copies of the Höhne shops (hig 880, hin 5,455 tiers): no value changes.
+* Code that reads tiers gets ``Decimal`` values; assign ``Decimal``, not floats, to tiers you create.
+
+Changed
+
+* ``BulkPricesCalculator.get_price`` returns a ``Decimal`` rounded to cents, without LFS 2.0's deprecation warning
+  for float prices.
+* The bulk prices tab rounds entered values half up to the places of their fields and takes the default for a value
+  no field can hold (``NaN``, infinity, too many digits) instead of failing; it shows amounts without trailing zeros.
+
 2.1.0 (2026-12-06)
 ==================
 
