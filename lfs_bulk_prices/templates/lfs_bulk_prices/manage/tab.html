@@ -93,7 +93,7 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">{% trans "Minimum Quantity" %}</label>
                                 <div class="input-group">
-                                    <input type="text" class="form-control number amount" name="amount-{{ price.id }}" value="{{ price.amount }}" />
+                                    <input type="text" class="form-control number amount" name="amount-{{ price.id }}" value="{{ price.amount|quantity }}" />
                                     <span class="input-group-text">{{ product.get_unit }}</span>
                                 </div>
                             </div>
