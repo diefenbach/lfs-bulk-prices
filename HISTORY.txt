@@ -1,12 +1,13 @@
 HISTORY
 =======
 
-Unreleased (for django-lfs 2.0)
-===============================
+3.0.0 (2026-12-21)
+==================
 
 Upgrading
 
-* Requires django-lfs 2. LFS 2.0 calculates money as ``Decimal``; this version follows it.
+* Requires django-lfs 2 (``django-lfs>=2,<3``). LFS 2.0 calculates money as ``Decimal``; this version follows it.
+* Shops: run ``python manage.py migrate`` after the update.
 * Migration ``0008_decimal_fields`` turns ``BulkPrice.amount``, ``price_absolute`` and ``price_percentual`` into
   ``DecimalField`` (six, two and two decimal places). It first checks every stored value and stops with the ids of
   values that would change (a price like 9.999, more than six decimal places in an amount); correct them and run
